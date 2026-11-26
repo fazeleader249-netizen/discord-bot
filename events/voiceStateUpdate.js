@@ -73,7 +73,7 @@ async function welcomeToChannel(member) {
             adapterCreator: voiceChannel.guild.voiceAdapterCreator
         });
 
-        await entersState(connection, VoiceConnectionStatus.Ready, 5000);
+        await entersState(connection, VoiceConnectionStatus.Ready, 20_000);
 
         const player = createAudioPlayer();
         const gTTS = require('gtts');
@@ -98,9 +98,17 @@ async function welcomeToChannel(member) {
 
             console.log(`Đã tạo file chào: ${filePath}`);
 
-            const resource = createAudioResource(filePath);
-            player.play(resource);
-            connection.subscribe(player);
+            // Lỗi ném ra trong callback này không bị try/catch bên ngoài bắt được
+            // → phải tự bắt, nếu không sẽ làm crash cả bot (vd: thiếu FFmpeg)
+            try {
+                const resource = createAudioResource(filePath);
+                player.play(resource);
+                connection.subscribe(player);
+            } catch (playErr) {
+                console.error('Lỗi khi phát file chào:', playErr);
+                if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+                return;
+            }
 
             // Bot tự out sau khi chào xong
             player.on(AudioPlayerStatus.Idle, () => {

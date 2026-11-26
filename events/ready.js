@@ -1,15 +1,25 @@
 const { Events } = require('discord.js');
+const { leaveIfNotAllowed } = require('../utils/guildAllowlist');
 
 module.exports = {
     name: Events.ClientReady,
     once: true,
-    execute(client) {
+    async execute(client) {
+        // Rời các server không nằm trong danh sách cho phép (config.allowedGuildIds)
+        for (const guild of [...client.guilds.cache.values()]) {
+            await leaveIfNotAllowed(guild);
+        }
+
         console.log(`✅ Bot đã sẵn sàng! Đăng nhập với tài khoản ${client.user.tag}`);
         
         // Đặt status cho bot
         client.user.setActivity('🎵 Soundboard Bot', { type: 'LISTENING' });
         console.log(`🟢 Bot đã đăng nhập thành công: ${client.user.tag}`);
-        console.log(`📊 Đang phục vụ ${client.guilds.cache} server(s)`);
+        console.log(`📊 Đang phục vụ ${client.guilds.cache.size} server(s):`);
+        for (const guild of client.guilds.cache.values()) {
+            const joined = guild.joinedAt ? guild.joinedAt.toLocaleDateString('vi-VN') : '?';
+            console.log(`   - ${guild.name} (id ${guild.id}) | ${guild.memberCount} thành viên | bot vào ngày ${joined}`);
+        }
         console.log(`👤 Tổng cộng ${client.users.cache.size} user(s)`);
         console.log(`⏰ Thời gian khởi động: ${new Date().toLocaleString('vi-VN')}`);
         console.log('🔧 Sử dụng /test để kiểm tra bot hoạt động');
