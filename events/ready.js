@@ -1,5 +1,6 @@
 const { Events } = require('discord.js');
 const { leaveIfNotAllowed } = require('../utils/guildAllowlist');
+const { restorePins } = require('../utils/voicePin');
 
 module.exports = {
     name: Events.ClientReady,
@@ -11,6 +12,13 @@ module.exports = {
         }
 
         console.log(`✅ Bot đã sẵn sàng! Đăng nhập với tài khoản ${client.user.tag}`);
+
+        // Ghim lại kênh thoại đang ghim trước khi bot khởi động lại
+        try {
+            restorePins(client);
+        } catch (error) {
+            console.error('Lỗi khi khôi phục ghim:', error);
+        }
         
         // Đặt status cho bot
         client.user.setActivity('🎵 Soundboard Bot', { type: 'LISTENING' });

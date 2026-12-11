@@ -21,34 +21,25 @@ const path = require('path');
 const { spawn } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
 const { checkPinnedChannel } = require('../utils/voicePin');
+const store = require('../utils/store');
 
 // Thư mục lưu trữ soundboard files
+// File âm thanh nằm ở đây để phát, bản gốc lưu trên database (utils/store.js tải về lúc khởi động)
 const SOUNDBOARD_DIR = path.join(__dirname, 'soundboard');
-const MAPPING_FILE = path.join(SOUNDBOARD_DIR, 'mapping.json');
 
 // Đảm bảo thư mục tồn tại
 if (!fs.existsSync(SOUNDBOARD_DIR)) {
     fs.mkdirSync(SOUNDBOARD_DIR, { recursive: true });
 }
 
-// Khởi tạo file mapping nếu chưa có
-if (!fs.existsSync(MAPPING_FILE)) {
-    fs.writeFileSync(MAPPING_FILE, JSON.stringify({}, null, 2));
-}
-
 // Hàm đọc mapping
 function loadMapping() {
-    try {
-        const data = fs.readFileSync(MAPPING_FILE, 'utf8');
-        return JSON.parse(data);
-    } catch (error) {
-        return {};
-    }
+    return store.get('soundboard_mapping', {});
 }
 
 // Hàm lưu mapping
 function saveMapping(mapping) {
-    fs.writeFileSync(MAPPING_FILE, JSON.stringify(mapping, null, 2));
+    return store.set('soundboard_mapping', mapping);
 }
 
 // Âm lượng mặc định và giới hạn (%)
@@ -550,8 +541,11 @@ async function showAddPreview(interaction, { displayName, tempPath, ext, volume:
     const message = await renderMessage();
 
     const collector = message.createMessageComponentCollector({ time: PREVIEW_TIMEOUT });
+    // Đang tải file lên database thì bỏ qua các lần bấm khác
+    let saving = false;
 
     collector.on('collect', async (i) => {
+        if (saving) return i.deferUpdate().catch(() => {});
         try {
             if (i.customId.startsWith('preview_vol_')) {
                 const step = parseInt(i.customId.replace('preview_vol_', ''), 10);
@@ -584,12 +578,16 @@ async function showAddPreview(interaction, { displayName, tempPath, ext, volume:
                     return;
                 }
 
+                saving = true;
                 const fileName = createUniqueFileName(createSafeFileName(displayName), ext);
+                await i.deferUpdate();
+                // Lưu file lên database trước, lỗi thì không thêm gì cả
+                await store.saveSoundFile(fileName, fs.readFileSync(tempPath));
                 fs.copyFileSync(tempPath, path.join(SOUNDBOARD_DIR, fileName));
                 mapping[displayName] = { file: fileName, volume };
-                saveMapping(mapping);
+                await saveMapping(mapping);
 
-                await i.update({
+                await i.editReply({
                     content: `✅ Đã thêm âm thanh **${displayName}** (🔉 ${volume}%) vào soundboard!`,
                     files: [],
                     attachments: [],
@@ -599,6 +597,7 @@ async function showAddPreview(interaction, { displayName, tempPath, ext, volume:
                 autoDeleteReply(message);
             }
         } catch (error) {
+            saving = false;
             console.error('Error handling soundboard preview:', error);
             const payload = { content: '❌ Có lỗi xảy ra!', ephemeral: true };
             (i.deferred || i.replied ? i.followUp(payload) : i.reply(payload)).catch(() => {});
@@ -693,7 +692,7 @@ async function handleEdit(interaction) {
 
         delete mapping[displayName];
         mapping[finalName] = { file: entry.file, volume: finalVolume };
-        saveMapping(mapping);
+        await saveMapping(mapping);
 
         const changes = [];
         if (newName && newName !== displayName) {
@@ -767,12 +766,13 @@ async function handleRemove(interaction) {
     }
 
     try {
-        // Xóa file
+        // Xóa trên database trước rồi mới xóa file đang dùng để phát
+        await store.deleteSoundFile(fileName);
         fs.unlinkSync(filePath);
-        
+
         // Xóa khỏi mapping
         delete mapping[displayName];
-        saveMapping(mapping);
+        await saveMapping(mapping);
         
         const reply = await interaction.reply({
             content: `✅ Đã xóa âm thanh **${displayName}**!`,

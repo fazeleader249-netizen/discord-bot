@@ -4,6 +4,7 @@ const {
     entersState,
     VoiceConnectionStatus
 } = require('@discordjs/voice');
+const store = require('./store');
 
 // Ghim bot ở 1 kênh thoại: trong lúc ghim bot chỉ ở kênh đó, hết hạn thì tự bỏ ghim
 const PIN_DURATION_MS = 2 * 60 * 60 * 1000;
@@ -11,8 +12,16 @@ const PIN_DURATION_MS = 2 * 60 * 60 * 1000;
 const REJOIN_DELAY_MS = 2000;
 
 // guildId -> { channelId, pinnedBy, expiresAt, textChannelId, timer }
-// Lưu trong bộ nhớ: bot khởi động lại thì mất ghim
+// Được lưu lên database, bot khởi động lại thì restorePins() ghim lại
 const pins = new Map();
+
+function savePins() {
+    const saved = {};
+    for (const [guildId, { channelId, pinnedBy, expiresAt, textChannelId }] of pins) {
+        saved[guildId] = { channelId, pinnedBy, expiresAt, textChannelId };
+    }
+    store.set('voice_pins', saved).catch(() => {});
+}
 
 function getPin(guildId) {
     return pins.get(guildId) || null;
@@ -64,6 +73,7 @@ async function pinChannel(channel, user, textChannel) {
 
     if (previous) clearTimeout(previous.timer);
     pin.timer = setTimeout(() => expirePin(channel.guild, pin), PIN_DURATION_MS);
+    savePins();
     return pin;
 }
 
@@ -74,6 +84,7 @@ function unpinChannel(guild) {
 
     clearTimeout(pin.timer);
     pins.delete(guild.id);
+    savePins();
     leaveIfEmpty(guild, pin.channelId);
     return pin;
 }
@@ -129,7 +140,34 @@ function handleBotVoiceChange(newState) {
     }, REJOIN_DELAY_MS);
 }
 
+// Gọi khi bot vừa khởi động: ghim lại các kênh còn hạn đã lưu trên database
+function restorePins(client) {
+    const saved = store.get('voice_pins', {});
+    const channels = [];
+    for (const [guildId, data] of Object.entries(saved)) {
+        const guild = client.guilds.cache.get(guildId);
+        const channel = guild?.channels.cache.get(data.channelId);
+        const remaining = data.expiresAt - Date.now();
+        if (!channel || remaining <= 0) continue;
+
+        const pin = { ...data, timer: null };
+        pin.timer = setTimeout(() => expirePin(guild, pin), remaining);
+        pins.set(guildId, pin);
+        channels.push(channel);
+    }
+    // Lưu lại để bỏ các ghim đã hết hạn / không còn kênh
+    savePins();
+
+    // Vào lại các kênh ở nền, không bắt sự kiện ready phải chờ
+    for (const channel of channels) {
+        joinChannel(channel)
+            .then(() => console.log(`📌 Đã ghim lại bot ở kênh ${channel.name} (server ${channel.guild.name})`))
+            .catch(error => console.error('Không vào lại được kênh ghim sau khi khởi động:', error));
+    }
+}
+
 module.exports = {
+    restorePins,
     PIN_DURATION_MS,
     getPin,
     isPinnedChannel,

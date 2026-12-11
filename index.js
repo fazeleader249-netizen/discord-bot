@@ -1,5 +1,6 @@
 const { Client, GatewayIntentBits, Collection } = require('discord.js');
 const { token } = require('./config/config.js');
+const store = require('./utils/store');
 const fs = require('fs');
 const path = require('path');
 
@@ -99,6 +100,9 @@ async function runBot(onReady) {
     client.on('debug', console.log);
     client.on('warn', console.warn);
     client.on('error', console.error);
+
+    // Nạp dữ liệu (soundboard, từ viết tắt, TTS, ghim kênh) từ database trước khi nhận lệnh
+    await store.init();
 
     try {
         console.log("⏳ Đang gửi request login tới Discord API...");

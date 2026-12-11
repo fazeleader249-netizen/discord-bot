@@ -1,26 +1,10 @@
 const { SlashCommandBuilder } = require('discord.js');
-const fs = require('fs');
-const path = require('path');
+const store = require('../utils/store');
 
 // Ai bật TTS thì tin nhắn họ gõ trong chat của kênh voice sẽ được bot đọc to
-// Lưu theo server: { guildId: [userId, ...] }
-const TTS_FILE = path.join(__dirname, '../data', 'tts_users.json');
-
-let ttsUsers = null;
-
+// Lưu trên database theo server: { guildId: [userId, ...] }
 function loadTtsUsers() {
-    if (ttsUsers) return ttsUsers;
-    try {
-        ttsUsers = JSON.parse(fs.readFileSync(TTS_FILE, 'utf8'));
-    } catch {
-        ttsUsers = {};
-    }
-    return ttsUsers;
-}
-
-function saveTtsUsers() {
-    fs.mkdirSync(path.dirname(TTS_FILE), { recursive: true });
-    fs.writeFileSync(TTS_FILE, JSON.stringify(ttsUsers, null, 2));
+    return store.get('tts_users', {});
 }
 
 function isTtsEnabled(guildId, userId) {
@@ -28,11 +12,12 @@ function isTtsEnabled(guildId, userId) {
 }
 
 function setTtsEnabled(guildId, userId, enabled) {
-    const users = new Set(loadTtsUsers()[guildId] ?? []);
+    const ttsUsers = loadTtsUsers();
+    const users = new Set(ttsUsers[guildId] ?? []);
     if (enabled) users.add(userId);
     else users.delete(userId);
     ttsUsers[guildId] = [...users];
-    saveTtsUsers();
+    return store.set('tts_users', ttsUsers);
 }
 
 module.exports = {
@@ -63,7 +48,7 @@ module.exports = {
 
         switch (interaction.options.getSubcommand()) {
             case 'on':
-                setTtsEnabled(guildId, userId, true);
+                await setTtsEnabled(guildId, userId, true);
                 return interaction.reply({
                     content: "🔊 TTS is **on**. While you're in a voice channel, whatever you type in that channel's chat will be read aloud.\n" +
                         'Use `/tts off` to turn it off.',
@@ -71,7 +56,7 @@ module.exports = {
                 });
 
             case 'off':
-                setTtsEnabled(guildId, userId, false);
+                await setTtsEnabled(guildId, userId, false);
                 return interaction.reply({ content: '🔇 TTS is **off**, your messages will no longer be read aloud.', ephemeral: true });
 
             case 'list': {

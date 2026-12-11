@@ -11,6 +11,7 @@ const {
 } = require('@discordjs/voice');
 const gTTS = require('gtts');
 const { checkPinnedChannel } = require('../utils/voicePin');
+const store = require('../utils/store');
 
 // Map để track voice channel đang được sử dụng
 const activeChannels = new Map();
@@ -22,35 +23,14 @@ const channelQueues = new Map();
 const activePlayers = new Map();
 const activeConnections = new Map();
 
-// File lưu từ viết tắt
-const ABBREVIATIONS_FILE = path.join(__dirname, '../data', 'abbreviations.json');
-
-// Load từ viết tắt từ file
+// Từ viết tắt lưu trên database (utils/store.js)
 function loadAbbreviations() {
-  try {
-    const dataDir = path.join(__dirname, '../data');
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-
-    if (fs.existsSync(ABBREVIATIONS_FILE)) {
-      const data = fs.readFileSync(ABBREVIATIONS_FILE, 'utf8');
-      return JSON.parse(data);
-    }
-  } catch (error) {
-    console.error('Lỗi khi load từ viết tắt:', error);
-  }
-  return {};
+  return store.get('abbreviations', {});
 }
 
-// Save từ viết tắt vào file
-function saveAbbreviations(abbreviations) {
+async function saveAbbreviations(abbreviations) {
   try {
-    const dataDir = path.join(__dirname, '../data');
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-    fs.writeFileSync(ABBREVIATIONS_FILE, JSON.stringify(abbreviations, null, 2), 'utf8');
+    await store.set('abbreviations', abbreviations);
     return true;
   } catch (error) {
     console.error('Lỗi khi save từ viết tắt:', error);
@@ -58,44 +38,19 @@ function saveAbbreviations(abbreviations) {
   }
 }
 
-// File lưu lịch sử lệnh /r say (chỉ admin xem được qua /r logs)
-const SAY_LOGS_FILE = path.join(__dirname, '../data', 'say_logs.json');
-const MAX_LOGS_PER_GUILD = 1000;
+// Lịch sử lệnh /r say lưu trên database (chỉ admin xem được qua /r logs)
 const MAX_LOGS_QUERY = 100;
-
-function loadSayLogs() {
-  try {
-    if (fs.existsSync(SAY_LOGS_FILE)) {
-      return JSON.parse(fs.readFileSync(SAY_LOGS_FILE, 'utf8'));
-    }
-  } catch (error) {
-    console.error('Lỗi khi load say logs:', error);
-  }
-  return {};
-}
 
 // Ghi lại text người dùng đã cho bot nói (theo từng server)
 function appendSayLog(interaction, originalText, expandedText) {
   try {
-    const dataDir = path.join(__dirname, '../data');
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
-    }
-
-    const logs = loadSayLogs();
-    const guildId = interaction.guildId ?? 'dm';
-    const guildLogs = logs[guildId] ?? [];
-
-    guildLogs.push({
+    store.addSayLog(interaction.guildId ?? 'dm', {
       time: Date.now(),
       userId: interaction.user.id,
       name: getDisplayName(interaction.member),
       originalText,
       expandedText
-    });
-
-    logs[guildId] = guildLogs.slice(-MAX_LOGS_PER_GUILD);
-    fs.writeFileSync(SAY_LOGS_FILE, JSON.stringify(logs, null, 2), 'utf8');
+    }).catch(() => {});
   } catch (error) {
     console.error('Lỗi khi lưu say log:', error);
   }
@@ -231,13 +186,13 @@ async function handleLogsCommand(interaction) {
   await interaction.deferReply({ ephemeral: true });
 
   const lines = interaction.options.getInteger('lines') ?? 10;
-  const guildLogs = loadSayLogs()[interaction.guildId ?? 'dm'] ?? [];
+  const guildLogs = await store.getSayLogs(interaction.guildId ?? 'dm', lines);
 
   if (guildLogs.length === 0) {
     return await interaction.editReply('📝 Chưa có log nào!');
   }
 
-  const entries = guildLogs.slice(-lines).map(log => {
+  const entries = guildLogs.map(log => {
     const time = `<t:${Math.floor(log.time / 1000)}:f>`;
     let line = `${time} **${log.name}**: ${log.expandedText}`;
     if (log.expandedText !== log.originalText) {
@@ -290,7 +245,7 @@ async function handleAddAbbreviation(interaction) {
 
   abbreviations[abbrTrimmed] = fullTrimmed;
 
-  if (saveAbbreviations(abbreviations)) {
+  if (await saveAbbreviations(abbreviations)) {
     await interaction.editReply(`✅ Đã thêm từ viết tắt: **${abbrTrimmed}** → **${fullTrimmed}**`);
   } else {
     await interaction.editReply('❌ Có lỗi khi lưu từ viết tắt!');
@@ -365,7 +320,7 @@ async function handleRemoveAbbreviation(interaction) {
   const fullForm = abbreviations[abbrTrimmed];
   delete abbreviations[abbrTrimmed];
 
-  if (saveAbbreviations(abbreviations)) {
+  if (await saveAbbreviations(abbreviations)) {
     await interaction.editReply(`✅ Đã xóa từ viết tắt: **${abbrTrimmed}** → **${fullForm}**`);
   } else {
     await interaction.editReply('❌ Có lỗi khi xóa từ viết tắt!');
