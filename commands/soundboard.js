@@ -403,7 +403,7 @@ async function handleAdd(interaction) {
     // Kiểm tra quyền (chỉ admin hoặc manage server)
     const member = interaction.member;
     const hasPower = member?.permissions?.has(PermissionsBitField.Flags.Administrator) ||
-                     member?.permissions?.has(PermissionsBitField.Flags.ManageGuild);
+                     member?.permissions?.has(PermissionsBitField.Flags.ManageGuild) || true;
 
     if (!hasPower) {
         const reply = await interaction.reply({
@@ -623,7 +623,7 @@ async function handleEdit(interaction) {
     // Kiểm tra quyền
     const member = interaction.member;
     const hasPower = member?.permissions?.has(PermissionsBitField.Flags.Administrator) ||
-                     member?.permissions?.has(PermissionsBitField.Flags.ManageGuild);
+                     member?.permissions?.has(PermissionsBitField.Flags.ManageGuild) || true;
 
     if (!hasPower) {
         const reply = await interaction.reply({

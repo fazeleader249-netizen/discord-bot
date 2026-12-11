@@ -1,1 +1,266 @@
-{}
+{
+  "Anh Tân": {
+    "file": "anh_tan.ogg",
+    "volume": 50
+  },
+  "Anh Tân kêu": {
+    "file": "anh_tan_keu.ogg",
+    "volume": 50
+  },
+  "Baby kajima": {
+    "file": "baby_kajima.mp3",
+    "volume": 50
+  },
+  "bạn của Thù Hà Ngây": {
+    "file": "ban_cua_thu_ha_ngay.mp3",
+    "volume": 50
+  },
+  "Biến đi": {
+    "file": "bien_di.ogg",
+    "volume": 50
+  },
+  "Biển ơi": {
+    "file": "bien_oi.mp3",
+    "volume": 50
+  },
+  "Bòm bòm": {
+    "file": "bom_bom.ogg",
+    "volume": 50
+  },
+  "Bùm": {
+    "file": "booom_.mp3",
+    "volume": 50
+  },
+  "Câm rồi": {
+    "file": "cam_roi.mp3",
+    "volume": 50
+  },
+  "Mèo cười": {
+    "file": "cat_laugh.mp3",
+    "volume": 50
+  },
+  "Cút đi": {
+    "file": "cut_di.ogg",
+    "volume": 50
+  },
+  "Dành cho anh em": {
+    "file": "danh_cho_anh_em.mp3",
+    "volume": 50
+  },
+  "Đồ ngu đồ ăn hại": {
+    "file": "do_ngu_do_an_hai.mp3",
+    "volume": 50
+  },
+  "Đừng bực nhé": {
+    "file": "dung_buc_nhe.mp3",
+    "volume": 50
+  },
+  "Đừng buồn": {
+    "file": "dung_buon.mp3",
+    "volume": 50
+  },
+  "Faaah": {
+    "file": "faaah.mp3",
+    "volume": 50
+  },
+  "Fly": {
+    "file": "fly.mp3",
+    "volume": 50
+  },
+  "GG đi": {
+    "file": "gg_di.ogg",
+    "volume": 50
+  },
+  "Giờ này anh biết phải làm gì": {
+    "file": "gio_nay_anh_biet_phai_lam_gi.mp3",
+    "volume": 50
+  },
+  "gọi cc": {
+    "file": "goi_cc.mp3",
+    "volume": 50
+  },
+  "Mất cảm giác": {
+    "file": "mat_cam_giac.mp3",
+    "volume": 50
+  },
+  "Naisu": {
+    "file": "naisu.mp3",
+    "volume": 50
+  },
+  "Nhạc nhẽo": {
+    "file": "nhac_nheo.mp3",
+    "volume": 50
+  },
+  "Nó đòi ăn Tuấn": {
+    "file": "no_doi_an_tuan.ogg",
+    "volume": 50
+  },
+  "Pằng pằng": {
+    "file": "pang_pang.mp3",
+    "volume": 50
+  },
+  "Solo": {
+    "file": "solo.mp3",
+    "volume": 50
+  },
+  "Tao là bố chúng mày": {
+    "file": "tao_la_bo_chung_may.mp3",
+    "volume": 50
+  },
+  "Thầy giáo Ba": {
+    "file": "thay_giao_b_a.mp3",
+    "volume": 50
+  },
+  "Tuấn ở đây": {
+    "file": "tuan_o_day.ogg",
+    "volume": 50
+  },
+  "Cá voi kêu A": {
+    "file": "whale_saying_a.mp3",
+    "volume": 50
+  },
+  "Wish": {
+    "file": "wish.mp3",
+    "volume": 50
+  },
+  "Húc đi": {
+    "file": "huc_di.ogg",
+    "volume": 100
+  },
+  "kèn rồi": {
+    "file": "ken_roii.mp3",
+    "volume": 30
+  },
+  "bạn giúp tôi lần này nhé": {
+    "file": "ban_giup_toi_lan_nay_nhe.mp3",
+    "volume": 125
+  },
+  "Anh là anh hùng": {
+    "file": "anh_la_anh_hung.mp3",
+    "volume": 100
+  },
+  "Tổn luồi": {
+    "file": "ton_luoi.mp3",
+    "volume": 10
+  },
+  "ahh": {
+    "file": "ahh.ogg",
+    "volume": 50
+  },
+  "yêu thù hà ngây": {
+    "file": "yeu_thu_ha_ngay.mp3",
+    "volume": 125
+  },
+  "cận": {
+    "file": "can.mp3",
+    "volume": 125
+  },
+  "yêu mọi người": {
+    "file": "yeu_moi_nguoi.mp3",
+    "volume": 125
+  },
+  "Yêu tuân": {
+    "file": "yeu_tuan.mp3",
+    "volume": 100
+  },
+  "Chúc mừng sinh nhật": {
+    "file": "happy_birthday.mp3",
+    "volume": 15
+  },
+  "Yêu anh teddy": {
+    "file": "yeu_anh_teddy.ogg",
+    "volume": 15
+  },
+  "thù hà chơi hay quá": {
+    "file": "thu_ha_choi_hay_qua.mp3",
+    "volume": 125
+  },
+  "vừa khen chưa dứt câu": {
+    "file": "vua_khen_chua_dut_cau.mp3",
+    "volume": 125
+  },
+  "chán tuân": {
+    "file": "chan_tuan.mp3",
+    "volume": 125
+  },
+  "Hị hị hị": {
+    "file": "hi_hi_hi.mp3",
+    "volume": 110
+  },
+  "Lâm ơi": {
+    "file": "lam_oi.mp3",
+    "volume": 125
+  },
+  "Hồi sinh": {
+    "file": "hoi_sinh.ogg",
+    "volume": 50
+  },
+  "ô đây rồi": {
+    "file": "o_day_roi.mp3",
+    "volume": 125
+  },
+  "anh yêu cu hà ơi": {
+    "file": "anh_yeu_cu_ha_oi.mp3",
+    "volume": 125
+  },
+  "em yêu anh trọng": {
+    "file": "em_yeu_anh_trong.mp3",
+    "volume": 125
+  },
+  "em yêu anh thành": {
+    "file": "em_yeu_anh_thanh.mp3",
+    "volume": 125
+  },
+  "anh thành hê lô anh em": {
+    "file": "anh_thanh_he_lo_anh_em.mp3",
+    "volume": 125
+  },
+  "nhịn hơi lâu": {
+    "file": "nhin_hoi_lau.mp3",
+    "volume": 100
+  },
+  "gián đáng iu hông": {
+    "file": "gian_dang_iu_hong.mp3",
+    "volume": 125
+  },
+  "vũ điệu": {
+    "file": "vu_dieu.mp3",
+    "volume": 125
+  },
+  "hí anh em": {
+    "file": "hi_anh_em.mp3",
+    "volume": 100
+  },
+  "bdcc": {
+    "file": "bdcc.mp3",
+    "volume": 100
+  },
+  "đại ca bỏ rơi em à": {
+    "file": "dai_ca_bo_roi_em_a.mp3",
+    "volume": 100
+  },
+  "cừng cực": {
+    "file": "cung_cuc.mp3",
+    "volume": 90
+  },
+  "cảm ơn anh phộ": {
+    "file": "cam_on_anh_pho.mp3",
+    "volume": 100
+  },
+  "Chơi game giải trí": {
+    "file": "choi_game_giai_tri.mp3",
+    "volume": 100
+  },
+  "chơi gà thì sao": {
+    "file": "choi_ga_thi_sao.mp3",
+    "volume": 100
+  },
+  "Ôi bạn ơi": {
+    "file": "oi_ban_oi.mp3",
+    "volume": 10
+  },
+  "chia tay thì thôi": {
+    "file": "chia_tay_thi_thoi.mp3",
+    "volume": 90
+  }
+}
