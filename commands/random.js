@@ -2,6 +2,7 @@ const { SlashCommandBuilder } = require('discord.js');
 const { enqueueSpeech, getDisplayName } = require('./repeatAfterMe');
 const { isKaraokeActive } = require('./karaoke');
 const { checkPinnedChannel } = require('../utils/voicePin');
+const stats = require('../utils/stats');
 
 // Thời gian "đánh trống" trước khi công bố người được chọn
 const DRUMROLL_MS = 2000;
@@ -26,6 +27,7 @@ module.exports = {
         const candidates = [...voiceChannel.members.filter(m => !m.user.bot).values()];
         const chosen = candidates[Math.floor(Math.random() * candidates.length)];
         const reason = interaction.options.getString('reason')?.trim();
+        stats.recordEvent(interaction.guildId, chosen.id, 'picked', 'random');
 
         await interaction.reply(`🥁 Picking someone in <#${voiceChannel.id}>${reason ? ` for **${reason}**` : ''}...`);
         await new Promise(resolve => setTimeout(resolve, DRUMROLL_MS));

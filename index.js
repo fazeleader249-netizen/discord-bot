@@ -1,6 +1,7 @@
 const { Client, GatewayIntentBits, Collection } = require('discord.js');
 const { token } = require('./config/config.js');
 const store = require('./utils/store');
+const stats = require('./utils/stats');
 const fs = require('fs');
 const path = require('path');
 
@@ -58,6 +59,7 @@ async function runBot(onReady) {
             console.error(`Command ${interaction.commandName} không tồn tại.`);
             return;
         }
+        stats.recordEvent(interaction.guildId, interaction.user.id, 'command', interaction.commandName);
         try {
             await command.execute(interaction);
         } catch (error) {
@@ -108,7 +110,7 @@ async function runBot(onReady) {
         console.log("⏳ Đang gửi request login tới Discord API...");
         await client.login(token);
         console.log(`✅ Đã pass bước login. Discord user: ${client.user?.tag}`);
-        if (typeof onReady === 'function') onReady();
+        if (typeof onReady === 'function') onReady(client);
     } catch (err) {
         console.error("❌ Lỗi CỰC KỲ NGHIÊM TRỌNG khi login Discord! Có thể Token đã bị reset:", err);
     }

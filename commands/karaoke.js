@@ -363,6 +363,21 @@ function getKaraokeChannelId(guildId) {
     return sessions.get(guildId)?.voiceChannelId ?? null;
 }
 
+// Thông tin bài đang hát cho dashboard
+function getKaraokeInfo(guildId) {
+    const session = sessions.get(guildId);
+    if (!session || !session.voiceChannelId) return null;
+    return {
+        channelId: session.voiceChannelId,
+        title: session.track.title,
+        url: session.track.url,
+        durationMs: (session.track.duration || 0) * 1000,
+        positionMs: session.resource ? session.resource.playbackDuration : 0,
+        paused: session.paused,
+        requestedBy: session.requestedBy
+    };
+}
+
 // =========================
 //  COMMAND
 // =========================
@@ -386,6 +401,7 @@ module.exports = {
 
     isKaraokeActive,
     getKaraokeChannelId,
+    getKaraokeInfo,
 
     async execute(interaction) {
         const query = interaction.options.getString('bai_hat').trim();

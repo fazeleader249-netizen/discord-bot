@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bot Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1d212a; --line: #262a33;
+    --text: #e8eaf0; --muted: #8b91a1; --faint: #5d6372;
+    --accent: #7c8cff; --accent-soft: rgba(124,140,255,.16);
+    --good: #3ecf8e; --warn: #f5b942; --danger: #ff6b6b; --pink: #ff5fa2;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 20px 48px; }
+
+  /* ---------- Header ---------- */
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+  .bot { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }
+  .bot img { width: 44px; height: 44px; border-radius: 50%; background: var(--panel-2); }
+  .bot h1 { font-size: 18px; margin: 0; line-height: 1.2; }
+  .bot .sub { color: var(--muted); font-size: 13px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); margin-right: 5px; vertical-align: 1px; }
+  .dot.on { background: var(--good); box-shadow: 0 0 0 3px rgba(62,207,142,.18); }
+  .head-actions { display: flex; gap: 8px; align-items: center; }
+  select, .btn {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; cursor: pointer;
+  }
+  .btn:hover, select:hover { border-color: #3a3f4b; }
+
+  /* ---------- Tiles ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+  .tile .label { color: var(--muted); font-size: 12.5px; }
+  .tile .value { font-size: 26px; font-weight: 650; margin-top: 2px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .hint { color: var(--faint); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- Sections ---------- */
+  section { margin-bottom: 28px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  h2 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+  h2 .count { color: var(--muted); font-weight: 500; font-size: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
+  .panel h3 { font-size: 14px; margin: 0 0 12px; color: var(--text); }
+  .empty { color: var(--muted); padding: 18px 4px; text-align: center; }
+
+  /* ---------- Live ---------- */
+  .banners { display: grid; gap: 10px; margin-bottom: 12px; }
+  .banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+  .banner .icon { font-size: 20px; }
+  .banner .main { flex: 1; min-width: 0; }
+  .banner .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .banner .meta { color: var(--muted); font-size: 13px; }
+  .banner.pin { border-color: rgba(245,185,66,.35); background: linear-gradient(90deg, rgba(245,185,66,.08), var(--panel) 60%); }
+  .banner.karaoke { border-color: rgba(255,95,162,.35); background: linear-gradient(90deg, rgba(255,95,162,.08), var(--panel) 60%); }
+  .progress { height: 4px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
+  .progress > div { height: 100%; background: var(--pink); border-radius: 2px; }
+  .countdown { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--warn); white-space: nowrap; }
+
+  .channels { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .channel .name { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 10px; }
+  .channel .name span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .tag.warn { background: rgba(245,185,66,.14); color: var(--warn); }
+  .tag.dim { background: var(--panel-2); color: var(--muted); }
+  .member { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--panel-2); flex: none; object-fit: cover; }
+  .member .who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .member .icons { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .member .since { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ---------- Tabs ---------- */
+  .tabs { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .tabs button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; cursor: pointer; color: var(--muted); }
+  .tabs button.active { background: var(--panel-2); color: var(--text); box-shadow: 0 1px 0 rgba(255,255,255,.04) inset; }
+
+  /* ---------- Stats ---------- */
+  .stats-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+  .lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+  .rank { display: grid; grid-template-columns: 26px 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; }
+  .rank .pos { color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; font-weight: 600; }
+  .rank .pos.medal { font-size: 18px; }
+  .rank .info { min-width: 0; }
+  .rank .info .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank .bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: 4px; overflow: hidden; }
+  .rank .bar > div { height: 100%; border-radius: 3px; background: var(--accent); }
+  .rank .val { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; white-space: nowrap; }
+
+  .chart { position: relative; height: 220px; margin: 4px 0 0 34px; }
+  .chart .grid { position: absolute; inset: 0 0 22px 0; }
+  .chart .gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+  .chart .gl span { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11px; color: var(--faint); white-space: nowrap; }
+  .chart .bars { position: absolute; inset: 0 0 22px 0; display: flex; align-items: flex-end; gap: 2px; }
+  .chart .col { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; cursor: default; }
+  .chart .col .b { width: 100%; max-width: 28px; margin: 0 auto; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; transition: filter .12s; }
+  .chart .col.today .b { background: #a3aeff; }
+  .chart .col:hover .b { filter: brightness(1.25); }
+  .chart .col:hover { background: rgba(255,255,255,.03); border-radius: 4px; }
+  .chart .xl { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; display: flex; gap: 2px; }
+  .chart .xl span { flex: 1; text-align: center; font-size: 11px; color: var(--faint); white-space: nowrap; overflow: visible; }
+  .tooltip {
+    position: fixed; z-index: 10; pointer-events: none; background: #0b0d12; border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 10px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.4); display: none; white-space: nowrap;
+  }
+  .tooltip b { display: block; }
+
+  .top-item { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .top-item .n { color: var(--faint); width: 16px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  .top-item .who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-item .c { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .top-item .avatar { width: 22px; height: 22px; }
+
+  /* ---------- Soundboard ---------- */
+  .sb-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sb-tools input { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; min-width: 220px; outline: none; }
+  .sb-tools input:focus { border-color: var(--accent); }
+  .sounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  .sound {
+    display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 12px; border-radius: 11px;
+    background: var(--panel); border: 1px solid var(--line); cursor: pointer; min-width: 0;
+  }
+  .sound:hover { border-color: #3a3f4b; background: var(--panel-2); }
+  .sound .play { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+  .sound .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sound .pl { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sound.playing { border-color: var(--accent); background: var(--accent-soft); }
+  .sound.playing .play { background: var(--accent); color: #0b0d12; }
+
+  .foot { color: var(--faint); font-size: 12.5px; text-align: center; margin-top: 20px; }
+  .error-bar { display: none; background: rgba(255,107,107,.1); border: 1px solid rgba(255,107,107,.35); color: var(--danger); padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; }
+
+  @media (max-width: 1000px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .stats-grid { grid-template-columns: 1fr; }
+    .lists { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 14px 12px 40px; }
+    .lists { grid-template-columns: 1fr; }
+    .tile .value { font-size: 22px; }
+    .sb-tools input { min-width: 0; flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="bot">
+      <img id="botAvatar" alt="">
+      <div>
+        <h1 id="guildName">Đang tải…</h1>
+        <div class="sub"><span><span class="dot" id="botDot"></span><span id="botStatus">…</span></span><span id="botPing"></span><span id="botUptime"></span></div>
+      </div>
+    </div>
+    <div class="head-actions">
+      <select id="guildSelect" hidden aria-label="Chọn server"></select>
+      <form method="post" action="/dashboard/logout"><button class="btn" type="submit">Đăng xuất</button></form>
+    </div>
+  </header>
+
+  <div class="error-bar" id="errorBar"></div>
+
+  <div class="tiles">
+    <div class="tile"><div class="label">🎧 Đang ngồi voice</div><div class="value" id="tVoice">–</div><div class="hint" id="tVoiceHint">&nbsp;</div></div>
+    <div class="tile"><div class="label">⏱️ Giờ voice hôm nay (cả server)</div><div class="value" id="tToday">–</div><div class="hint" id="tTodayHint">&nbsp;</div></div>
+    <div class="tile"><div class="label">📌 Ghim kênh</div><div class="value" id="tPin">–</div><div class="hint" id="tPinHint">&nbsp;</div></div>
+    <div class="tile"><div class="label">🔊 Soundboard</div><div class="value" id="tSounds">–</div><div class="hint" id="tSoundsHint">&nbsp;</div></div>
+  </div>
+
+  <section>
+    <div class="section-head"><h2>🟢 Đang diễn ra <span class="count" id="liveCount"></span></h2></div>
+    <div class="banners" id="banners"></div>
+    <div class="channels" id="channels"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>📊 Thống kê</h2>
+      <div class="tabs" id="rangeTabs" role="tablist">
+        <button data-range="today">Hôm nay</button>
+        <button data-range="week" class="active">7 ngày</button>
+        <button data-range="month">30 ngày</button>
+        <button data-range="all">Tất cả</button>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="panel"><h3>🏆 Bảng xếp hạng thời gian ngồi voice</h3><div id="leaderboard"></div></div>
+      <div class="panel"><h3 id="chartTitle">📈 Giờ voice mỗi ngày (cả server)</h3><div id="chart"></div></div>
+    </div>
+    <div class="lists">
+      <div class="panel"><h3>🔥 Âm thanh hot nhất</h3><div id="topSounds"></div></div>
+      <div class="panel"><h3>📣 Spam soundboard nhiều nhất</h3><div id="topSoundUsers"></div></div>
+      <div class="panel"><h3>🎯 Hay bị /random chọn nhất</h3><div id="topPicked"></div></div>
+      <div class="panel"><h3>⌨️ Lệnh dùng nhiều nhất</h3><div id="topCommands"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>🔊 Soundboard <span class="count" id="soundCount"></span></h2>
+      <div class="sb-tools">
+        <input id="soundSearch" type="search" placeholder="Tìm âm thanh…" aria-label="Tìm âm thanh">
+        <select id="soundSort" aria-label="Sắp xếp">
+          <option value="name">A → Z</option>
+          <option value="plays">Phát nhiều nhất</option>
+        </select>
+      </div>
+    </div>
+    <div class="sounds" id="sounds"></div>
+  </section>
+
+  <div class="foot" id="foot">Tự cập nhật mỗi 5 giây</div>
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+(() => {
+  const RANGE_LABEL = { today: 'hôm nay', week: '7 ngày qua', month: '30 ngày qua', all: 'từ trước tới nay' };
+  const state = { guild: new URLSearchParams(location.search).get('guild') || '', range: 'week', live: null, clockOffset: 0, sounds: [], playing: null };
+  const $ = id => document.getElementById(id);
+
+  // Tạo phần tử an toàn (mọi chữ đều qua textContent, không chèn HTML)
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') el.style.cssText = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v);
+    }
+    for (const c of children.flat()) {
+      if (c == null || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+
+  function avatar(url, cls = 'avatar') {
+    return url && url.startsWith('https://cdn.discordapp.com/')
+      ? h('img', { class: cls, src: url, alt: '', loading: 'lazy' })
+      : h('div', { class: cls });
+  }
+
+  function fmtDuration(ms, long) {
+    const totalMin = Math.floor(ms / 60000);
+    const hrs = Math.floor(totalMin / 60), min = totalMin % 60;
+    if (long) return hrs ? `${hrs} giờ ${min} phút` : `${min} phút`;
+    return hrs ? `${hrs}h ${String(min).padStart(2, '0')}m` : `${min}m`;
+  }
+  function fmtClock(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+    return (hh ? hh + ':' + String(mm).padStart(2, '0') : mm) + ':' + String(ss).padStart(2, '0');
+  }
+  function fmtHours(ms) {
+    const hrs = ms / 3600000;
+    if (hrs < 1) return `${Math.floor(ms / 60000)} phút`;
+    return hrs >= 10 ? Math.round(hrs) + ' giờ' : hrs.toFixed(1).replace('.', ',') + ' giờ';
+  }
+  function fmtDay(day, withWeekday) {
+    const [y, m, d] = day.split('-').map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+    const wd = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][date.getUTCDay()];
+    return withWeekday ? `${wd}, ${d}/${m}` : `${d}/${m}`;
+  }
+  const now = () => Date.now() + state.clockOffset;
+
+  function qs(extra) {
+    const p = new URLSearchParams(extra || {});
+    if (state.guild) p.set('guild', state.guild);
+    return p.toString();
+  }
+
+  async function api(path, params) {
+    const res = await fetch(`/dashboard/api/${path}?${qs(params)}`, { credentials: 'same-origin' });
+    if (res.status === 401) { location.reload(); throw new Error('Hết phiên đăng nhập'); }
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Lỗi ${res.status}`);
+    return res.json();
+  }
+
+  function showError(message) {
+    const bar = $('errorBar');
+    bar.textContent = message || '';
+    bar.style.display = message ? 'block' : 'none';
+  }
+
+  // =========================
+  //  TRỰC TIẾP
+  // =========================
+  async function loadLive() {
+    try {
+      const data = await api('live');
+      state.clockOffset = data.serverTime ? data.serverTime - Date.now() : 0;
+      state.live = data;
+      renderLive();
+      showError('');
+    } catch (e) {
+      showError('Không lấy được dữ liệu từ bot: ' + e.message);
+      $('botDot').classList.remove('on');
+      $('botStatus').textContent = 'Mất kết nối';
+    }
+  }
+
+  function renderLive() {
+    const d = state.live;
+    $('botAvatar').src = d.bot.avatar || '';
+    $('botDot').classList.toggle('on', d.bot.online);
+    $('botStatus').textContent = d.bot.online ? `${d.bot.name} đang online` : `${d.bot.name} offline`;
+    $('botPing').textContent = d.bot.pingMs >= 0 ? `· ping ${d.bot.pingMs}ms` : '';
+    $('botUptime').textContent = `· chạy được ${fmtDuration(d.bot.uptimeMs, true)}`;
+    $('guildName').textContent = d.guild ? d.guild.name : 'Bot chưa ở server nào';
+    document.title = d.guild ? `${d.guild.name} · Bot Dashboard` : 'Bot Dashboard';
+
+    const sel = $('guildSelect');
+    if (d.guilds.length > 1 && sel.options.length !== d.guilds.length) {
+      sel.replaceChildren(...d.guilds.map(g => h('option', { value: g.id }, g.name)));
+      sel.hidden = false;
+    }
+    if (d.guild) sel.value = d.guild.id;
+    if (!d.guild) return;
+
+    const people = d.channels.reduce((n, c) => n + c.members.length, 0);
+    const activeChannels = d.channels.filter(c => c.members.length).length;
+    $('tVoice').textContent = `${people} người`;
+    $('tVoiceHint').textContent = people ? `trong ${activeChannels} kênh` : 'chưa ai vào voice';
+    $('liveCount').textContent = people ? `· ${people} người` : '';
+
+    // Ghim kênh + karaoke
+    const banners = [];
+    if (d.pin) {
+      $('tPin').textContent = '#' + d.pin.channelName;
+      banners.push(h('div', { class: 'banner pin' },
+        h('div', { class: 'icon' }, '📌'),
+        h('div', { class: 'main' },
+          h('div', { class: 'title' }, `Bot đang ghim ở #${d.pin.channelName}`),
+          h('div', { class: 'meta' }, `Ghim bởi ${d.pin.pinnedBy}`)),
+        h('div', { class: 'countdown', 'data-until': d.pin.expiresAt })));
+    } else {
+      $('tPin').textContent = 'Không ghim';
+      $('tPinHint').textContent = 'bot đi theo mọi người';
+    }
+    if (d.karaoke) {
+      const k = d.karaoke;
+      banners.push(h('div', { class: 'banner karaoke' },
+        h('div', { class: 'icon' }, '🎤'),
+        h('div', { class: 'main' },
+          h('div', { class: 'title' }, k.title),
+          h('div', { class: 'meta' }, `Đang hát ở #${k.channelName} · ${k.requestedBy} chọn bài${k.paused ? ' · ⏸️ tạm dừng' : ''}`),
+          k.durationMs ? h('div', { class: 'progress' }, h('div', { style: `width:${Math.min(100, k.positionMs / k.durationMs * 100)}%` })) : null),
+        k.durationMs ? h('div', { class: 'meta' }, `${fmtClock(k.positionMs)} / ${fmtClock(k.durationMs)}`) : null));
+    }
+    $('banners').replaceChildren(...banners);
+
+    // Các kênh thoại
+    if (!d.channels.length) {
+      $('channels').replaceChildren(h('div', { class: 'panel empty' }, '😴 Chưa có ai ngồi voice. Vào chơi đi!'));
+    } else {
+      $('channels').replaceChildren(...d.channels.map(c => h('div', { class: 'panel channel' },
+        h('div', { class: 'name' },
+          h('span', null, '🔊 ' + c.name),
+          c.hasBot ? h('span', { class: 'tag' }, '🤖 có bot') : null,
+          d.pin && d.pin.channelId === c.id ? h('span', { class: 'tag warn' }, '📌 ghim') : null,
+          c.afk ? h('span', { class: 'tag dim' }, 'AFK') : null),
+        c.members.length ? c.members.map(m => h('div', { class: 'member' },
+          avatar(m.avatar),
+          h('span', { class: 'who' }, m.name),
+          h('span', { class: 'icons', title: [m.streaming && 'Đang stream', m.video && 'Đang bật cam', m.deafened ? 'Tắt tai nghe' : m.muted && 'Tắt mic'].filter(Boolean).join(', ') || null },
+            [m.streaming ? '🖥️' : '', m.video ? '📹' : '', m.deafened ? '🔇' : (m.muted ? '🤐' : '')].join(' ').trim()),
+          m.joinedAt ? h('span', { class: 'since', 'data-since': m.joinedAt, title: m.approx ? 'Tính từ lúc bot khởi động' : 'Thời gian ngồi kênh này' }) : null
+        )) : h('div', { class: 'empty' }, 'Chỉ có bot ở đây'))));
+    }
+    tick();
+  }
+
+  // Đồng hồ chạy từng giây giữa các lần cập nhật
+  function tick() {
+    for (const el of document.querySelectorAll('[data-since]')) {
+      el.textContent = fmtClock(now() - Number(el.dataset.since));
+    }
+    for (const el of document.querySelectorAll('[data-until]')) {
+      const left = Number(el.dataset.until) - now();
+      el.textContent = left > 0 ? `còn ${fmtClock(left)}` : 'sắp hết';
+    }
+    if (state.live && state.live.pin) {
+      const left = state.live.pin.expiresAt - now();
+      $('tPinHint').textContent = left > 0 ? `còn ${fmtDuration(left, true)}` : 'sắp hết hạn';
+    }
+  }
+
+  // =========================
+  //  THỐNG KÊ
+  // =========================
+  async function loadStats() {
+    try {
+      const data = await api('stats', { range: state.range });
+      renderStats(data);
+    } catch (e) {
+      showError('Không lấy được thống kê: ' + e.message);
+    }
+  }
+
+  function emptyText(text) { return h('div', { class: 'empty' }, text); }
+
+  function renderStats(d) {
+    if (!d.guild && d.guild !== undefined) return;
+    const today = d.series[d.series.length - 1];
+    $('tToday').textContent = fmtHours(today ? today.ms : 0);
+    $('tTodayHint').textContent = `${RANGE_LABEL[d.range]}: ${fmtHours(d.totalVoiceMs)} · ${d.activeUsers} người`;
+
+    // Bảng xếp hạng
+    const max = d.leaderboard.length ? d.leaderboard[0].ms : 1;
+    const medals = ['🥇', '🥈', '🥉'];
+    $('leaderboard').replaceChildren(...(d.leaderboard.length ? d.leaderboard.map((u, i) => h('div', { class: 'rank' },
+      h('div', { class: 'pos' + (i < 3 ? ' medal' : '') }, medals[i] || i + 1),
+      avatar(u.avatar),
+      h('div', { class: 'info' },
+        h('div', { class: 'who' }, u.name),
+        h('div', { class: 'bar' }, h('div', { style: `width:${Math.max(2, u.ms / max * 100)}%` }))),
+      h('div', { class: 'val' }, fmtDuration(u.ms)))) : [emptyText(`Chưa có ai ngồi voice ${RANGE_LABEL[d.range]}.`)]));
+
+    renderChart(d.series);
+
+    const list = (items, render, empty) => items.length
+      ? items.map((it, i) => h('div', { class: 'top-item' }, h('span', { class: 'n' }, i + 1), ...render(it)))
+      : [emptyText(empty)];
+    $('topSounds').replaceChildren(...list(d.topSounds, s => [h('span', { class: 'who' }, s.name), h('span', { class: 'c' }, `${s.count} lần`)], 'Chưa ai phát âm thanh nào.'));
+    $('topSoundUsers').replaceChildren(...list(d.topSoundUsers, u => [avatar(u.avatar), h('span', { class: 'who' }, u.name), h('span', { class: 'c' }, `${u.count} lần`)], 'Chưa ai bấm soundboard.'));
+    $('topPicked').replaceChildren(...list(d.topPicked, u => [avatar(u.avatar), h('span', { class: 'who' }, u.name), h('span', { class: 'c' }, `${u.count} lần`)], 'Chưa ai bị chọn. May mắn ghê!'));
+    $('topCommands').replaceChildren(...list(d.topCommands, c => [h('span', { class: 'who' }, c.name), h('span', { class: 'c' }, `${c.count} lần`)], 'Chưa ai dùng lệnh nào.'));
+  }
+
+  function niceStep(maxHours) {
+    for (const step of [0.5, 1, 2, 3, 5, 10, 20, 50, 100, 200]) if (maxHours / step <= 4) return step;
+    return Math.ceil(maxHours / 4);
+  }
+
+  function renderChart(series) {
+    $('chartTitle').textContent = `📈 Giờ voice mỗi ngày (cả server, ${series.length} ngày qua)`;
+    const maxHours = Math.max(...series.map(s => s.ms / 3600000), 0.5);
+    const step = niceStep(maxHours);
+    const top = Math.ceil(maxHours / step) * step;
+    const grid = [];
+    for (let v = 0; v <= top + 1e-9; v += step) {
+      grid.push(h('div', { class: 'gl', style: `bottom:${v / top * 100}%` }, h('span', null, (Number.isInteger(v) ? v : v.toFixed(1).replace('.', ',')) + 'h')));
+    }
+    const labelEvery = series.length > 14 ? 5 : 2;
+    const tip = $('tooltip');
+    const cols = series.map((s, i) => {
+      const hrs = s.ms / 3600000;
+      const col = h('div', { class: 'col' + (i === series.length - 1 ? ' today' : '') },
+        h('div', { class: 'b', style: `height:${hrs / top * 100}%${s.ms ? ';min-height:2px' : ''}` }));
+      const show = e => {
+        tip.replaceChildren(h('b', null, fmtDay(s.day, true) + (i === series.length - 1 ? ' (hôm nay)' : '')), fmtDuration(s.ms, true));
+        tip.style.display = 'block';
+        const x = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
+        tip.style.left = x + 'px';
+        tip.style.top = (e.clientY - tip.offsetHeight - 10) + 'px';
+      };
+      col.addEventListener('mousemove', show);
+      col.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      return col;
+    });
+    const labels = series.map((s, i) => h('span', null, (series.length - 1 - i) % labelEvery === 0 ? fmtDay(s.day) : ''));
+    $('chart').replaceChildren(h('div', { class: 'chart', role: 'img', 'aria-label': 'Biểu đồ giờ voice mỗi ngày' },
+      h('div', { class: 'grid' }, grid),
+      h('div', { class: 'bars' }, cols),
+      h('div', { class: 'xl' }, labels)));
+  }
+
+  // =========================
+  //  SOUNDBOARD
+  // =========================
+  const audio = new Audio();
+  audio.addEventListener('ended', () => { state.playing = null; renderSounds(); });
+
+  async function loadSounds() {
+    try {
+      state.sounds = await api('sounds');
+      $('tSounds').textContent = `${state.sounds.length} âm thanh`;
+      const top = [...state.sounds].sort((a, b) => b.plays - a.plays)[0];
+      $('tSoundsHint').textContent = top && top.plays ? `hot nhất: ${top.name}` : 'bấm để nghe thử bên dưới';
+      renderSounds();
+    } catch (e) {
+      showError('Không lấy được soundboard: ' + e.message);
+    }
+  }
+
+  function toggleSound(s) {
+    if (state.playing === s.file) {
+      audio.pause();
+      state.playing = null;
+    } else {
+      audio.src = `/dashboard/sounds/${encodeURIComponent(s.file)}`;
+      audio.volume = Math.min(1, (s.volume || 100) / 100);
+      audio.play().catch(() => {});
+      state.playing = s.file;
+    }
+    renderSounds();
+  }
+
+  function renderSounds() {
+    const q = $('soundSearch').value.trim().toLowerCase();
+    const sort = $('soundSort').value;
+    let items = state.sounds.filter(s => s.name.toLowerCase().includes(q));
+    if (sort === 'plays') items = [...items].sort((a, b) => b.plays - a.plays);
+    $('soundCount').textContent = q ? `· ${items.length}/${state.sounds.length}` : `· ${state.sounds.length}`;
+    $('sounds').replaceChildren(...(items.length ? items.map(s => h('button', {
+        class: 'sound' + (state.playing === s.file ? ' playing' : ''), title: `Nghe thử "${s.name}"`, onclick: () => toggleSound(s)
+      },
+      h('span', { class: 'play' }, state.playing === s.file ? '■' : '▶'),
+      h('span', { class: 'nm' }, s.name),
+      s.plays ? h('span', { class: 'pl' }, `${s.plays}×`) : null))
+      : [h('div', { class: 'panel empty', style: 'grid-column:1/-1' }, q ? 'Không tìm thấy âm thanh nào.' : 'Chưa có âm thanh nào.')]));
+  }
+
+  // =========================
+  //  KHỞI ĐỘNG
+  // =========================
+  $('rangeTabs').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-range]');
+    if (!btn || btn.dataset.range === state.range) return;
+    state.range = btn.dataset.range;
+    for (const b of $('rangeTabs').children) b.classList.toggle('active', b === btn);
+    loadStats();
+  });
+  $('guildSelect').addEventListener('change', e => {
+    state.guild = e.target.value;
+    history.replaceState(null, '', `?guild=${encodeURIComponent(state.guild)}`);
+    loadLive(); loadStats(); loadSounds();
+  });
+  $('soundSearch').addEventListener('input', renderSounds);
+  $('soundSort').addEventListener('change', renderSounds);
+
+  loadLive(); loadStats(); loadSounds();
+  setInterval(() => { if (!document.hidden) loadLive(); }, 5000);
+  setInterval(() => { if (!document.hidden) loadStats(); }, 60000);
+  setInterval(() => { if (!document.hidden) loadSounds(); }, 5 * 60000);
+  setInterval(tick, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadLive(); loadStats(); } });
+})();
+</script>
+</body>
+</html>

@@ -83,7 +83,26 @@ async function setup() {
             original_text TEXT,
             expanded_text TEXT
         )`,
-        'CREATE INDEX IF NOT EXISTS say_logs_guild ON say_logs (guild_id, id)'
+        'CREATE INDEX IF NOT EXISTS say_logs_guild ON say_logs (guild_id, id)',
+        // Thống kê cho dashboard (utils/stats.js), gộp theo ngày giờ Việt Nam
+        `CREATE TABLE IF NOT EXISTS voice_daily (
+            guild_id TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            day TEXT NOT NULL,
+            ms INTEGER NOT NULL,
+            PRIMARY KEY (guild_id, user_id, day)
+        )`,
+        `CREATE TABLE IF NOT EXISTS events_daily (
+            guild_id TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            day TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            name TEXT NOT NULL,
+            count INTEGER NOT NULL,
+            PRIMARY KEY (guild_id, user_id, day, kind, name)
+        )`,
+        'CREATE INDEX IF NOT EXISTS voice_daily_day ON voice_daily (guild_id, day)',
+        'CREATE INDEX IF NOT EXISTS events_daily_day ON events_daily (guild_id, kind, day)'
     ], 'write');
 
     const { rows } = await client.execute('SELECT key, value FROM kv');
@@ -225,8 +244,20 @@ async function seedSayLogs() {
     if (count) console.log(`📦 Đã chuyển ${count} dòng log /r lên database`);
 }
 
+// Truy vấn trực tiếp (đọc) và ghi nhiều câu lệnh một lúc (ghi tuần tự cùng các lần ghi khác)
+function query(sql, args = []) {
+    return client.execute({ sql, args });
+}
+
+function writeBatch(statements) {
+    if (statements.length === 0) return Promise.resolve();
+    return queueWrite(() => client.batch(statements, 'write'));
+}
+
 module.exports = {
     init,
+    query,
+    writeBatch,
     get,
     set,
     saveSoundFile,

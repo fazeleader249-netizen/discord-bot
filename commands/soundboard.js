@@ -22,6 +22,7 @@ const { spawn } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
 const { checkPinnedChannel } = require('../utils/voicePin');
 const store = require('../utils/store');
+const stats = require('../utils/stats');
 
 // Thư mục lưu trữ soundboard files
 // File âm thanh nằm ở đây để phát, bản gốc lưu trên database (utils/store.js tải về lúc khởi động)
@@ -123,6 +124,7 @@ async function autoDeleteReply(reply, delay = 5000) {
 }
 
 module.exports = {
+    getSoundList,
     data: new SlashCommandBuilder()
         .setName('soundboard')
         .setDescription('Quản lý soundboard')
@@ -868,6 +870,7 @@ async function enqueueSound(interaction, displayName, filePath, volume) {
     await interaction.deferReply({ ephemeral: true });
 
     const guildId = interaction.guildId;
+    stats.recordEvent(guildId, interaction.user.id, 'sound', path.basename(filePath));
 
     // Khởi tạo queue nếu chưa có
     if (!audioQueues.has(guildId)) {

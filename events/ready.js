@@ -1,6 +1,7 @@
 const { Events } = require('discord.js');
 const { leaveIfNotAllowed } = require('../utils/guildAllowlist');
 const { restorePins } = require('../utils/voicePin');
+const stats = require('../utils/stats');
 
 module.exports = {
     name: Events.ClientReady,
@@ -12,6 +13,13 @@ module.exports = {
         }
 
         console.log(`✅ Bot đã sẵn sàng! Đăng nhập với tài khoản ${client.user.tag}`);
+
+        // Bắt đầu ghi thống kê cho dashboard (tính cả người đang ngồi voice sẵn)
+        try {
+            stats.start(client);
+        } catch (error) {
+            console.error('Lỗi khi khởi động thống kê:', error);
+        }
 
         // Ghim lại kênh thoại đang ghim trước khi bot khởi động lại
         try {

@@ -5,6 +5,7 @@ const axios = require('axios');
 const fs = require('fs');
 const { isKaraokeActive } = require('../commands/karaoke');
 const { getPin, isPinnedChannel, handleBotVoiceChange } = require('../utils/voicePin');
+const stats = require('../utils/stats');
 
 const {
     joinVoiceChannel,
@@ -20,6 +21,9 @@ module.exports = {
     name: Events.VoiceStateUpdate,
     async execute(oldState, newState) {
         const member = newState.member;
+
+        // Ghi thời gian ngồi voice cho dashboard
+        stats.handleVoiceState(oldState, newState);
 
         // Bot bị chuyển kênh / bị ngắt trong lúc đang ghim → kéo về kênh ghim
         if (member && member.id === newState.client.user.id) {
