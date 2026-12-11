@@ -10,6 +10,7 @@ const {
   VoiceConnectionStatus
 } = require('@discordjs/voice');
 const gTTS = require('gtts');
+const { checkPinnedChannel } = require('../utils/voicePin');
 
 // Map để track voice channel đang được sử dụng
 const activeChannels = new Map();
@@ -377,6 +378,11 @@ async function handleSayCommand(interaction) {
 
   if (!voiceChannel) {
     return await interaction.editReply('Bạn cần vào voice channel trước!');
+  }
+
+  const pinError = checkPinnedChannel(member);
+  if (pinError) {
+    return await interaction.editReply({ content: pinError, allowedMentions: { parse: [] } });
   }
 
   const callerName = getDisplayName(member);

@@ -20,6 +20,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
+const { checkPinnedChannel } = require('../utils/voicePin');
 
 // Thư mục lưu trữ soundboard files
 const SOUNDBOARD_DIR = path.join(__dirname, 'soundboard');
@@ -853,6 +854,13 @@ async function enqueueSound(interaction, displayName, filePath, volume) {
             ephemeral: true,
             fetchReply: true
         });
+        autoDeleteReply(reply);
+        return;
+    }
+
+    const pinError = checkPinnedChannel(interaction.member);
+    if (pinError) {
+        const reply = await interaction.reply({ content: pinError, ephemeral: true, fetchReply: true });
         autoDeleteReply(reply);
         return;
     }

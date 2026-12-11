@@ -19,6 +19,7 @@ const axios = require('axios');
 const { spawn } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
 const { ensureYtDlp, searchYouTube, getVideoInfo, spawnAudioStream } = require('../utils/ytdlp');
+const { checkPinnedChannel } = require('../utils/voicePin');
 
 // Phiên karaoke đang chạy theo guild
 const sessions = new Map();
@@ -358,6 +359,10 @@ function isKaraokeActive(guildId) {
     return sessions.has(guildId);
 }
 
+function getKaraokeChannelId(guildId) {
+    return sessions.get(guildId)?.voiceChannelId ?? null;
+}
+
 // =========================
 //  COMMAND
 // =========================
@@ -380,6 +385,7 @@ module.exports = {
         ),
 
     isKaraokeActive,
+    getKaraokeChannelId,
 
     async execute(interaction) {
         const query = interaction.options.getString('bai_hat').trim();
@@ -389,6 +395,11 @@ module.exports = {
 
         if (!voiceChannel) {
             return interaction.reply({ content: '❌ Bạn cần vào voice channel trước!', ephemeral: true });
+        }
+
+        const pinError = checkPinnedChannel(interaction.member);
+        if (pinError) {
+            return interaction.reply({ content: pinError, ephemeral: true });
         }
 
         const existing = sessions.get(guildId);

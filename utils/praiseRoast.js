@@ -1,6 +1,7 @@
 const { generateText, GeminiError } = require('./gemini');
 const { enqueueSpeech } = require('../commands/repeatAfterMe');
 const { isKaraokeActive } = require('../commands/karaoke');
+const { checkPinnedChannel } = require('./voicePin');
 
 // Mỗi người phải chờ giữa 2 lần dùng /khen hoặc /khia (tiết kiệm quota AI)
 const COOLDOWN_MS = 20_000;
@@ -72,6 +73,10 @@ async function handlePraiseRoast(interaction, mode) {
     const voiceChannel = interaction.member?.voice?.channel;
     if (!voiceChannel) {
         return await interaction.reply({ content: '🔇 Bạn cần vào voice channel trước!', ephemeral: true });
+    }
+    const pinError = checkPinnedChannel(interaction.member);
+    if (pinError) {
+        return await interaction.reply({ content: pinError, ephemeral: true });
     }
     if (isKaraokeActive(interaction.guildId)) {
         return await interaction.reply({ content: '🎤 Đang karaoke, đợi hát xong rồi quay lại nhé!', ephemeral: true });

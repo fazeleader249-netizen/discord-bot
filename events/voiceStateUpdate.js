@@ -4,6 +4,7 @@ const { EventEmitter } = require('stream')
 const axios = require('axios');
 const fs = require('fs');
 const { isKaraokeActive } = require('../commands/karaoke');
+const { getPin, isPinnedChannel, handleBotVoiceChange } = require('../utils/voicePin');
 
 const {
     joinVoiceChannel,
@@ -20,6 +21,12 @@ module.exports = {
     async execute(oldState, newState) {
         const member = newState.member;
 
+        // Bot bị chuyển kênh / bị ngắt trong lúc đang ghim → kéo về kênh ghim
+        if (member && member.id === newState.client.user.id) {
+            handleBotVoiceChange(newState);
+            return;
+        }
+
         // Bỏ qua bot
         if (!member || member.user.bot) return;
 
@@ -31,7 +38,10 @@ module.exports = {
         if (!oldState.channel && newState.channel) {
             console.log(`${member.user.tag} đã vào kênh voice: ${newState.channel.name}`);
             // Đang karaoke thì không chào để khỏi cắt ngang bài hát
-            if (!isKaraokeActive(newState.guild.id)) welcomeToChannel(member);
+            // Đang ghim thì chỉ chào người vào đúng kênh ghim
+            const pin = getPin(newState.guild.id);
+            const allowedByPin = !pin || pin.channelId === newState.channelId;
+            if (!isKaraokeActive(newState.guild.id) && allowedByPin) welcomeToChannel(member);
         }
 
         // Khi ai đó rời voice
@@ -43,12 +53,13 @@ module.exports = {
             // Kiểm tra xem kênh chỉ còn bot
             const nonBotMembers = channel.members.filter(m => !m.user.bot);
 
-            // Nếu không còn ai ngoài bot → destroy connection
-            if (nonBotMembers.size === 0) {
+            // Nếu không còn ai ngoài bot → destroy connection (trừ kênh đang ghim)
+            if (nonBotMembers.size === 0 && !isPinnedChannel(channel.guild.id, channel.id)) {
                 // Lấy connection của bot trong guild này
                 const connection = getVoiceConnection(channel.guild.id);
-                
-                if (connection) {
+
+                // Chỉ rời nếu bot đang ở đúng kênh vừa trống
+                if (connection && connection.joinConfig.channelId === channel.id) {
                     connection.destroy();
                     console.log("Bot đã tự thoát vì không còn ai trong kênh.");
                 }
