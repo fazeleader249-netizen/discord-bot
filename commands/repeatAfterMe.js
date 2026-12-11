@@ -144,6 +144,8 @@ function expandAbbreviations(text) {
 
 module.exports = {
   enqueueSpeech,
+  expandAbbreviations,
+  getDisplayName,
 
   data: new SlashCommandBuilder()
     .setName('r')
