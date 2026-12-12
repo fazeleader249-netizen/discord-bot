@@ -5,6 +5,7 @@ const axios = require('axios');
 const fs = require('fs');
 const { isKaraokeActive } = require('../commands/karaoke');
 const { getPin, isPinnedChannel, handleBotVoiceChange } = require('../utils/voicePin');
+const { isCeremonyActive } = require('../utils/ceremony');
 const stats = require('../utils/stats');
 
 const {
@@ -41,11 +42,12 @@ module.exports = {
         // Khi ai đó vào voice
         if (!oldState.channel && newState.channel) {
             console.log(`${member.user.tag} đã vào kênh voice: ${newState.channel.name}`);
-            // Đang karaoke thì không chào để khỏi cắt ngang bài hát
+            // Đang karaoke hoặc đang trao giải thì không chào để khỏi cắt ngang
             // Đang ghim thì chỉ chào người vào đúng kênh ghim
             const pin = getPin(newState.guild.id);
             const allowedByPin = !pin || pin.channelId === newState.channelId;
-            if (!isKaraokeActive(newState.guild.id) && allowedByPin) welcomeToChannel(member);
+            const busy = isKaraokeActive(newState.guild.id) || isCeremonyActive(newState.guild.id);
+            if (!busy && allowedByPin) welcomeToChannel(member);
         }
 
         // Khi ai đó rời voice

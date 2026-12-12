@@ -2,6 +2,8 @@ const { Events } = require('discord.js');
 const { leaveIfNotAllowed } = require('../utils/guildAllowlist');
 const { restorePins } = require('../utils/voicePin');
 const stats = require('../utils/stats');
+const { startAwardsSchedule } = require('../commands/vinhdanh');
+const { startMeetupSchedule } = require('../utils/meetups');
 
 module.exports = {
     name: Events.ClientReady,
@@ -20,6 +22,8 @@ module.exports = {
         } catch (error) {
             console.error('Lỗi khi khởi động thống kê:', error);
         }
+        startAwardsSchedule(client);
+        startMeetupSchedule(client);
 
         // Ghim lại kênh thoại đang ghim trước khi bot khởi động lại
         try {

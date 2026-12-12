@@ -21,6 +21,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
 const { checkPinnedChannel } = require('../utils/voicePin');
+const { isCeremonyActive } = require('../utils/ceremony');
 const store = require('../utils/store');
 const stats = require('../utils/stats');
 
@@ -860,7 +861,8 @@ async function enqueueSound(interaction, displayName, filePath, volume) {
         return;
     }
 
-    const pinError = checkPinnedChannel(interaction.member);
+    const pinError = checkPinnedChannel(interaction.member) ||
+        (isCeremonyActive(interaction.guildId) ? '🎙️ Đang trao giải, đợi đọc xong rồi bấm nhé!' : null);
     if (pinError) {
         const reply = await interaction.reply({ content: pinError, ephemeral: true, fetchReply: true });
         autoDeleteReply(reply);

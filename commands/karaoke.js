@@ -20,6 +20,7 @@ const { spawn } = require('child_process');
 const ffmpegPath = require('ffmpeg-static');
 const { ensureYtDlp, searchYouTube, getVideoInfo, spawnAudioStream } = require('../utils/ytdlp');
 const { checkPinnedChannel } = require('../utils/voicePin');
+const { isCeremonyActive } = require('../utils/ceremony');
 
 // Phiên karaoke đang chạy theo guild
 const sessions = new Map();
@@ -416,6 +417,10 @@ module.exports = {
         const pinError = checkPinnedChannel(interaction.member);
         if (pinError) {
             return interaction.reply({ content: pinError, ephemeral: true });
+        }
+
+        if (isCeremonyActive(guildId)) {
+            return interaction.reply({ content: '🎙️ Đang trao giải, đợi đọc xong rồi hát nhé!', ephemeral: true });
         }
 
         const existing = sessions.get(guildId);

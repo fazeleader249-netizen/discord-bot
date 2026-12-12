@@ -2,6 +2,7 @@ const { Client, GatewayIntentBits, Collection } = require('discord.js');
 const { token } = require('./config/config.js');
 const store = require('./utils/store');
 const stats = require('./utils/stats');
+const { handleButton: handleMeetupButton } = require('./commands/hen');
 const fs = require('fs');
 const path = require('path');
 
@@ -53,6 +54,10 @@ async function runBot(onReady) {
     loadEvents();
 
     client.on('interactionCreate', async interaction => {
+        // Nút của /hen phải bấm được cả sau khi bot khởi động lại
+        if (interaction.isButton() && interaction.customId.startsWith('hen:')) {
+            return handleMeetupButton(interaction).catch(error => console.error('Lỗi nút /hen:', error));
+        }
         if (!interaction.isChatInputCommand()) return;
         const command = client.commands.get(interaction.commandName);
         if (!command) {

@@ -11,6 +11,7 @@ const {
 } = require('@discordjs/voice');
 const gTTS = require('gtts');
 const { checkPinnedChannel } = require('../utils/voicePin');
+const { waitForCeremony, stopCeremony } = require('../utils/ceremony');
 const store = require('../utils/store');
 
 // Map để track voice channel đang được sử dụng
@@ -434,6 +435,7 @@ async function handleSpecialSound(interaction, channelId, voiceChannel, soundFil
       return;
     }
 
+    await waitForCeremony(voiceChannel.guild.id);
     console.log(`Đang phát file ${soundFileName}...`);
 
     // Join voice channel (hoặc sử dụng connection hiện tại)
@@ -493,6 +495,9 @@ async function handleSpecialSound(interaction, channelId, voiceChannel, soundFil
 async function handleShutupCommand(interaction, channelId, voiceChannel) {
   try {
     const callerName = getDisplayName(interaction.member);
+
+    // Đang trao giải thì dừng luôn buổi trao giải
+    if (stopCeremony(voiceChannel.guild.id)) await waitForCeremony(voiceChannel.guild.id);
 
     // Dừng player hiện tại nếu có
     const currentPlayer = activePlayers.get(channelId);
@@ -627,6 +632,9 @@ async function processQueue(channelId) {
     if (fileSize < 1000) {
       throw new Error('File audio quá nhỏ, có thể bị lỗi');
     }
+
+    // Đang trao giải thì đợi đọc xong mới tới lượt
+    await waitForCeremony(voiceChannel.guild.id);
 
     // Join voice channel
     let connection = activeConnections.get(channelId);

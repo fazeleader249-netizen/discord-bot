@@ -101,6 +101,16 @@ async function setup() {
             count INTEGER NOT NULL,
             PRIMARY KEY (guild_id, user_id, day, kind, name)
         )`,
+        // Số liệu phụ theo ngày (ms ngồi voice ban đêm, ms tắt mic) cho bảng vinh danh
+        `CREATE TABLE IF NOT EXISTS metrics_daily (
+            guild_id TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            day TEXT NOT NULL,
+            metric TEXT NOT NULL,
+            value INTEGER NOT NULL,
+            PRIMARY KEY (guild_id, user_id, day, metric)
+        )`,
+        'CREATE INDEX IF NOT EXISTS metrics_daily_day ON metrics_daily (guild_id, metric, day)',
         'CREATE INDEX IF NOT EXISTS voice_daily_day ON voice_daily (guild_id, day)',
         'CREATE INDEX IF NOT EXISTS events_daily_day ON events_daily (guild_id, kind, day)'
     ], 'write');

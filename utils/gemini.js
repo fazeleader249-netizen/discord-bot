@@ -28,7 +28,7 @@ function takeQuota() {
 }
 
 // Gọi Gemini 1 lần, trả về text. Lỗi nào cũng ném GeminiError có câu báo lỗi thân thiện
-async function generateText(prompt, { systemInstruction, maxOutputTokens = 1024, temperature = 1 } = {}) {
+async function generateText(prompt, { systemInstruction, maxOutputTokens = 1024, temperature = 1, json = false } = {}) {
     if (!geminiApiKey) {
         throw new GeminiError('❌ Bot chưa được cấu hình GEMINI_API_KEY.');
     }
@@ -38,6 +38,7 @@ async function generateText(prompt, { systemInstruction, maxOutputTokens = 1024,
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: { maxOutputTokens, temperature }
     };
+    if (json) body.generationConfig.responseMimeType = 'application/json';
     if (systemInstruction) {
         body.systemInstruction = { parts: [{ text: systemInstruction }] };
     }

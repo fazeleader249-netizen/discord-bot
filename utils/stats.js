@@ -2,19 +2,23 @@ const store = require('./store');
 
 // Thống kê cho dashboard:
 // - thời gian ngồi voice của từng người (không tính bot và kênh AFK)
-// - số lần dùng lệnh, phát âm thanh soundboard, bị /random chọn
+// - số lần dùng lệnh, phát âm thanh soundboard, bị /random chọn, nhảy kênh
+// - thời gian ngồi voice ban đêm (0h-5h), tắt mic và trễ hẹn /hen (cho bảng vinh danh)
 // Gộp trong bộ nhớ rồi mỗi phút ghi lên database một lần, gộp theo ngày giờ Việt Nam
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FLUSH_INTERVAL_MS = 60 * 1000;
+const NIGHT_END_MS = 5 * 60 * 60 * 1000;
 
-// `${guildId}:${userId}` -> { guildId, userId, channelId, joinedAt, countedFrom, approx }
+// `${guildId}:${userId}` -> { guildId, userId, channelId, joinedAt, countedFrom, muted, approx }
 const active = new Map();
 // `${guildId}|${userId}|${day}` -> ms chưa ghi
 let pendingVoice = new Map();
 // JSON [guildId, userId, day, kind, name] -> số lần chưa ghi
 let pendingEvents = new Map();
+// JSON [guildId, userId, day, metric] -> giá trị chưa ghi (night_ms, muted_ms, late_ms)
+let pendingMetrics = new Map();
 let flushTimer = null;
 let flushing = null;
 
@@ -33,11 +37,24 @@ function rangeStartDay(range) {
     return dayKey(Date.now() - (days - 1) * DAY_MS);
 }
 
-function addVoiceTime(guildId, userId, from, to) {
+function addMetric(guildId, userId, day, metric, value) {
+    if (value <= 0) return;
+    const key = JSON.stringify([guildId, userId, day, metric]);
+    pendingMetrics.set(key, (pendingMetrics.get(key) || 0) + value);
+}
+
+// Cộng đoạn thời gian [from, to) của một người: tổng, phần ban đêm, phần tắt mic (chia theo ngày)
+function addVoiceTime(guildId, userId, from, to, muted = false) {
     while (from < to) {
-        const end = Math.min(to, nextDayStart(from));
-        const key = `${guildId}|${userId}|${dayKey(from)}`;
+        const dayEnd = nextDayStart(from);
+        const end = Math.min(to, dayEnd);
+        const day = dayKey(from);
+        const key = `${guildId}|${userId}|${day}`;
         pendingVoice.set(key, (pendingVoice.get(key) || 0) + (end - from));
+
+        const nightEnd = dayEnd - DAY_MS + NIGHT_END_MS;
+        addMetric(guildId, userId, day, 'night_ms', Math.min(end, nightEnd) - from);
+        if (muted) addMetric(guildId, userId, day, 'muted_ms', end - from);
         from = end;
     }
 }
@@ -46,14 +63,21 @@ function isCounted(state) {
     return Boolean(state.channelId) && state.channelId !== state.guild.afkChannelId;
 }
 
+// Tắt mic hoặc tắt tai nghe (tự tắt hay bị server tắt) đều tính là tắt mic
+function isMuted(state) {
+    return Boolean(state.mute || state.deaf);
+}
+
 function track(state, now, approx = false) {
     const key = `${state.guild.id}:${state.id}`;
     const entry = active.get(key);
+    if (entry) {
+        // Chốt phần thời gian trước khi trạng thái thay đổi
+        addVoiceTime(entry.guildId, entry.userId, entry.countedFrom, now, entry.muted);
+        entry.countedFrom = now;
+    }
     if (!isCounted(state)) {
-        if (entry) {
-            addVoiceTime(entry.guildId, entry.userId, entry.countedFrom, now);
-            active.delete(key);
-        }
+        if (entry) active.delete(key);
         return;
     }
     if (!entry) {
@@ -63,12 +87,17 @@ function track(state, now, approx = false) {
             channelId: state.channelId,
             joinedAt: now,
             countedFrom: now,
+            muted: isMuted(state),
             approx
         });
-    } else if (entry.channelId !== state.channelId) {
+        return;
+    }
+    entry.muted = isMuted(state);
+    if (entry.channelId !== state.channelId) {
         entry.channelId = state.channelId;
         entry.joinedAt = now;
         entry.approx = false;
+        recordEvent(entry.guildId, entry.userId, 'hop', 'channel');
     }
 }
 
@@ -88,6 +117,11 @@ function recordEvent(guildId, userId, kind, name) {
     pendingEvents.set(key, (pendingEvents.get(key) || 0) + 1);
 }
 
+// Cộng dồn một số liệu theo ngày cho một người, ví dụ thời gian trễ hẹn
+function recordMetric(guildId, userId, metric, value) {
+    addMetric(guildId, userId, dayKey(Date.now()), metric, value);
+}
+
 // Thời điểm người này vào kênh đang ngồi (approx = đã ở đó từ trước khi bot khởi động)
 function getVoiceSession(guildId, userId) {
     const entry = active.get(`${guildId}:${userId}`);
@@ -98,18 +132,21 @@ function getVoiceSession(guildId, userId) {
 //  GHI LÊN DATABASE
 // =========================
 async function flush() {
-    if (flushing) return flushing;
+    // Đang ghi dở thì chờ xong rồi ghi tiếp phần mới phát sinh
+    while (flushing) await flushing;
 
     const now = Date.now();
     for (const entry of active.values()) {
-        addVoiceTime(entry.guildId, entry.userId, entry.countedFrom, now);
+        addVoiceTime(entry.guildId, entry.userId, entry.countedFrom, now, entry.muted);
         entry.countedFrom = now;
     }
 
     const voice = pendingVoice;
     const events = pendingEvents;
+    const metrics = pendingMetrics;
     pendingVoice = new Map();
     pendingEvents = new Map();
+    pendingMetrics = new Map();
 
     const statements = [];
     for (const [key, ms] of voice) {
@@ -127,6 +164,13 @@ async function flush() {
             args: [...JSON.parse(key), count]
         });
     }
+    for (const [key, value] of metrics) {
+        statements.push({
+            sql: `INSERT INTO metrics_daily (guild_id, user_id, day, metric, value) VALUES (?, ?, ?, ?, ?)
+                  ON CONFLICT (guild_id, user_id, day, metric) DO UPDATE SET value = value + excluded.value`,
+            args: [...JSON.parse(key), Math.round(value)]
+        });
+    }
 
     flushing = store.writeBatch(statements)
         .catch(error => {
@@ -134,6 +178,7 @@ async function flush() {
             console.error('❌ Lỗi khi ghi thống kê:', error.message);
             for (const [key, ms] of voice) pendingVoice.set(key, (pendingVoice.get(key) || 0) + ms);
             for (const [key, count] of events) pendingEvents.set(key, (pendingEvents.get(key) || 0) + count);
+            for (const [key, value] of metrics) pendingMetrics.set(key, (pendingMetrics.get(key) || 0) + value);
         })
         .finally(() => { flushing = null; });
     return flushing;
@@ -235,11 +280,37 @@ async function getEventCounts(guildId, kind, fromDay, groupBy) {
     return counts;
 }
 
+// Tổng theo người trong khoảng ngày [fromDay, toDay], chỉ đọc database (gọi flush() trước nếu cần số mới nhất)
+// source: 'voice' | 'metric:<tên>' | 'event:<loại>' | 'days' (số ngày có ngồi voice ít nhất minMs)
+async function sumByUser(guildId, source, fromDay, toDay, minMs = 10 * 60 * 1000) {
+    let sql;
+    const args = [guildId, fromDay, toDay];
+    if (source === 'voice') {
+        sql = 'SELECT user_id, SUM(ms) AS v FROM voice_daily WHERE guild_id = ? AND day >= ? AND day <= ? GROUP BY user_id';
+    } else if (source === 'days') {
+        sql = 'SELECT user_id, COUNT(*) AS v FROM voice_daily WHERE guild_id = ? AND day >= ? AND day <= ? AND ms >= ? GROUP BY user_id';
+        args.push(minMs);
+    } else if (source.startsWith('metric:')) {
+        sql = 'SELECT user_id, SUM(value) AS v FROM metrics_daily WHERE guild_id = ? AND day >= ? AND day <= ? AND metric = ? GROUP BY user_id';
+        args.push(source.slice(7));
+    } else if (source.startsWith('event:')) {
+        sql = 'SELECT user_id, SUM(count) AS v FROM events_daily WHERE guild_id = ? AND day >= ? AND day <= ? AND kind = ? GROUP BY user_id';
+        args.push(source.slice(6));
+    } else {
+        throw new Error(`Nguồn số liệu không hợp lệ: ${source}`);
+    }
+    const { rows } = await store.query(sql, args);
+    return new Map(rows.map(row => [row.user_id, Number(row.v)]));
+}
+
 module.exports = {
+    sumByUser,
+    DAY_MS,
     start,
     flush,
     handleVoiceState,
     recordEvent,
+    recordMetric,
     getVoiceSession,
     getVoiceTotals,
     getVoiceSeries,
